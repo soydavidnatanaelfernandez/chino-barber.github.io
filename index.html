@@ -98,7 +98,19 @@ button:disabled{opacity:.55;cursor:wait}
 <section id="servicios"><div class="wrap"><div class="section-head"><div><div class="eyebrow">LO QUE HACEMOS</div><h2>Servicios</h2></div><p class="muted">Consultá los precios al reservar.</p></div><div class="cards" id="services"></div></div></section>
 <section id="trabajos"><div class="wrap"><div class="section-head"><div><div class="eyebrow">PORTFOLIO</div><h2>Trabajos recientes</h2></div><span class="muted">Cortes hechos por Chino</span></div><div class="gallery" id="gallery"><div class="gallery-item"><span>Los próximos cortes van acá</span></div><div class="gallery-item"><span>Fade · Taper · Clásicos</span></div><div class="gallery-item"><span>Subí fotos desde el panel</span></div><div class="gallery-item"><span>Tu estilo, tu sello</span></div></div></div></section>
 <section id="fidelidad"><div class="wrap"><div class="loyalty"><div><div class="eyebrow">CHINO BARBER CLUB</div><h2>3 CORTES. EL 4° VA POR LA CASA.</h2><p class="muted">Cada tres cortes pagos, desbloqueás un corte gratis. Chino registra tus visitas.</p><div class="dots"><div class="dot">1</div><div class="dot">2</div><div class="dot">3</div><div class="dot">★</div></div></div><div style="font-size:48px">✂</div></div></div></section>
-<section id="turnos"><div class="wrap"><div class="section-head"><div><div class="eyebrow">RESERVAS</div><h2>Reservá tu turno</h2></div><p class="muted">Completá tus datos y elegí el horario.</p></div><div class="booking"><div class="card"><form id="bookingForm"><div class="field"><label for="field-name">Nombre y apellido</label><input id="field-name" type="text" autocomplete="name" name="name" required maxlength="70" placeholder="Tu nombre"></div><div class="field"><label for="field-phone">WhatsApp</label><input id="field-phone" type="tel" autocomplete="tel" name="phone" required maxlength="30" placeholder="11 1234 5678"></div><div class="field"><label for="serviceSelect">Servicio</label><select name="service" id="serviceSelect" required></select></div><div class="field"><label for="date">Fecha</label><input type="date" name="date" id="date" required></div><div class="field"><label for="time">Horario disponible</label><select name="time" id="time" required><option value="">Primero elegí una fecha</option></select></div><button type="submit" style="width:100%">SOLICITAR TURNO</button><p class="note">Chino tiene que confirmar tu solicitud. Si el horario ya fue tomado, podés elegir otro.</p></form></div><div class="card"><div class="eyebrow">ANTES DE VENIR</div><h3>Tu próximo corte empieza acá.</h3><p class="muted">Elegí un horario disponible. Si necesitás cambiar tu turno, contactá directamente a Chino.</p><div style="border-top:1px solid var(--line);padding-top:18px;margin-top:20px"><p>✦ Atención personalizada</p><p>✦ Un solo barbero, tu estilo de siempre</p><p>✦ Beneficio para clientes frecuentes</p></div><a class="btn secondary" href="https://www.instagram.com/chino_dsb_/" target="_blank" rel="noopener">VER INSTAGRAM ↗</a></div></div></div></section>
+<section id="turnos"><div class="wrap"><div class="section-head"><div><div class="eyebrow">RESERVAS</div><h2>Reservá tu turno</h2></div><p class="muted">Completá tus datos y elegí el horario.</p></div><div class="booking"><div class="card"><form id="bookingForm"><div class="field"><label for="field-name">Nombre y apellido</label><input id="field-name" type="text" autocomplete="name" name="name" required maxlength="70" placeholder="Tu nombre"></div><div class="field"><label for="field-phone">WhatsApp</label><input id="field-phone" type="tel" autocomplete="tel" name="phone" required maxlength="30" placeholder="11 1234 5678"></div><div class="field"><label for="serviceSelect">Servicio</label><select name="service" id="serviceSelect" required></select></div><div class="field"><label for="date">Fecha</label><input type="date" name="date" id="date" required></div><div class="field"><label for="time">Horario disponible</label><select name="time" id="time" required><option value="">Primero elegí una fecha</option></select></div><button type="submit" style="width:100%">SOLICITAR TURNO</button><p class="note">Chino tiene que confirmar tu solicitud. Si el horario ya fue tomado, podés elegir otro.</p></form>
+<div id="bookingFallback" class="hidden" style="margin-top:18px">
+  <h3>Solicitá tu turno por Instagram</h3>
+  <p class="muted">No pudimos consultar los horarios. Elegí una hora preferida y consultá a Chino por mensaje. Él te confirmará la disponibilidad.</p>
+  <div class="field"><label for="preferredTime">Hora preferida</label><select id="preferredTime"></select></div>
+  <button type="button" id="prepareMessage">Preparar mensaje</button>
+  <div id="messageArea" class="hidden" style="margin-top:14px">
+    <div class="field"><label for="bookingMessage">Mensaje para copiar</label><textarea id="bookingMessage" rows="5" readonly></textarea></div>
+    <button type="button" id="copyMessage">Copiar mensaje</button>
+    <a class="btn secondary" href="https://www.instagram.com/chino_dsb_/" target="_blank" rel="noopener">Abrir Instagram ↗</a>
+  </div>
+</div>
+</div><div class="card"><div class="eyebrow">ANTES DE VENIR</div><h3>Tu próximo corte empieza acá.</h3><p class="muted">Elegí un horario disponible. Si necesitás cambiar tu turno, contactá directamente a Chino.</p><div style="border-top:1px solid var(--line);padding-top:18px;margin-top:20px"><p>✦ Atención personalizada</p><p>✦ Un solo barbero, tu estilo de siempre</p><p>✦ Beneficio para clientes frecuentes</p></div><a class="btn secondary" href="https://www.instagram.com/chino_dsb_/" target="_blank" rel="noopener">VER INSTAGRAM ↗</a></div></div></div></section>
 <section id="admin" class="admin"><div class="wrap"><div class="section-head"><div><div class="eyebrow">GESTIÓN DE LA BARBERÍA</div><h2>Panel de Chino</h2></div><button class="secondary" onclick="logout()">Cerrar panel</button></div><div class="adminbar"><button onclick="showAdminTab('turnosAdmin')">Turnos</button><button class="secondary" onclick="showAdminTab('mediaAdmin')">Galería</button><button class="secondary" onclick="showAdminTab('clientsAdmin')">Clientes y fidelidad</button></div><div id="turnosAdmin"><div id="bookingList" class="admin-list"></div></div><div id="mediaAdmin" class="hidden"><div class="card"><h3>Agregar fotos o videos</h3><div class="field"><input type="file" id="mediaFile" accept="image/*,video/*" multiple></div><button onclick="addMedia()">Agregar a la galería</button><p class="note">Podés borrar, ordenar y elegir una foto principal desde la lista de abajo. Por ahora, los archivos quedan guardados solo en este navegador; todavía no se sincronizan con los celulares de los clientes.</p><div id="mediaManager" class="media-admin-list"></div></div></div><div id="clientsAdmin" class="hidden"><div class="card"><h3>Clientes y cortes realizados</h3><div id="clientList" class="admin-list"></div></div></div></div></section>
 </main>
 <footer class="wrap footer"><span>© CHINO BARBER · Todos los derechos reservados.</span><span>Hecho para que tu próximo corte esté a un turno de distancia.</span><button class="secondary" style="padding:8px 12px" onclick="login()">Acceso barbero</button></footer>
@@ -147,6 +159,9 @@ $("#date").addEventListener("change",renderTimes);
 let timeRequest = 0;
 async function renderTimes(){
   const request = ++timeRequest;
+  $("#bookingFallback").classList.add("hidden");
+  const submit = $("#bookingForm").querySelector('button[type="submit"]');
+  submit.classList.remove("hidden");
   const d = $("#date").value;
   const select = $("#time");
   select.disabled = true;
@@ -164,7 +179,8 @@ async function renderTimes(){
   } catch(error) {
     if(request !== timeRequest) return;
     select.innerHTML = '<option value="">No se pudieron consultar los horarios</option>';
-    toast("No pudimos consultar los horarios. Probá otra vez.");
+    $("#bookingFallback").classList.remove("hidden");
+    submit.classList.add("hidden");
   }
 }
 $("#bookingForm").addEventListener("submit",async e=>{
@@ -397,6 +413,21 @@ document.addEventListener("click",function(event){
   save();renderGallery();
 });
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("#preferredTime").innerHTML = times.map(t=>`<option>${t}</option>`).join("");
+$("#prepareMessage").addEventListener("click",()=>{
+  const form = $("#bookingForm");
+  if(!$("#field-name").value.trim() || !$("#field-phone").value.trim() || !$("#date").value){
+    toast("Completá tu nombre, WhatsApp y fecha primero.");return;
+  }
+  const date = $("#date").value.split("-").reverse().join("/");
+  $("#bookingMessage").value = `Hola Chino, soy ${$("#field-name").value.trim()}. Quisiera consultar un turno para ${$("#serviceSelect").value} el ${date} a las ${$("#preferredTime").value}. Mi WhatsApp es ${$("#field-phone").value.trim()}. ¿Tenés disponibilidad?`;
+  $("#messageArea").classList.remove("hidden");
+});
+$("#copyMessage").addEventListener("click",async()=>{
+  const field = $("#bookingMessage");
+  try {await navigator.clipboard.writeText(field.value);toast("Mensaje copiado. Pegalo en Instagram.");}
+  catch(error){field.focus();field.select();toast("Copiá el texto seleccionado.");}
+});
 renderServices();renderGallery();renderTimes();
 </script>
 </body></html>
