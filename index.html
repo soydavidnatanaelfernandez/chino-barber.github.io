@@ -358,92 +358,95 @@ function renderAdmin(){
   renderClients();
 }
 
-function renderBookings(){
-  const el = $("#bookingList");
-  const cutoff = new Date();
-  cutoff.setDate(cutoff.getDate()-30);
-  const cutoffDate = cutoff.toISOString().slice(0,10);
-  const rows = adminAppointments.filter(a => !(a.status==="cancelled" && String(a.appointment_date||"").slice(0,10)<cutoffDate));
-  el.innerHTML = rows.length ? rows.map(b=>{
-    const service = (b.notes || "").replace(/^Servicio:\\s*/i,"") || "Servicio no especificado";
-    const status = statusLabel(b.status);
-    const date = String(b.appointment_date || "").slice(0,10);
-    const time = String(b.appointment_time || "").slice(0,5);
-    const rowId = esc(String(b.id));
-    const buttons = b.status === "cancelled" || b.status === "completed"
-      ? `<button type="button" class="secondary" data-turn-id="${rowId}" data-turn-status="confirmed">Reabrir</button>`
-      : `<button type="button" data-turn-id="${rowId}" data-turn-status="confirmed">Confirmar</button>
-         <button type="button" class="secondary" data-turn-id="${rowId}" data-turn-status="completed">Asistió</button>
-         <button type="button" class="danger" data-turn-id="${rowId}" data-turn-status="cancelled">Cancelar</button>`;
-    return `<div class="card booking-row">
-      <div><b>${esc(b.client_name)}</b> · ${esc(service)}
-        <div class="muted">${esc(date)} · ${esc(time)} · ${esc(b.phone)}</div>
-        <span class="tag ${b.status==='confirmed' || b.status==='completed'?'ok':''}">${esc(status)}</span>
-      </div>
-      <div style="display:flex;gap:7px;flex-wrap:wrap">${buttons}</div>
-    </div>`;
-  }).join("") : '<div class="empty">Todavía no hay reservas.</div>';
+const FREE_CUT_MARK="[CB_FREE_CUT]";
+function appointmentService(a){
+  return String(a.notes||"").replace(FREE_CUT_MARK,"").replace(/^Servicio:\s*/i,"").trim();
 }
-
-async function changeAppointmentStatus(id,status){
-  try {
-    toast("Actualizando turno...");
-    const {data,error} = await supabaseClient
-      .from("appointments")
-      .update({status})
-      .eq("id",id)
-      .select("id,status")
-      .maybeSingle();
-
-    if(error){
-      console.error("Error al actualizar turno:", error);
-      toast("Error al actualizar: " + (error.message || error.code || "sin detalle"));
-      return;
-    }
-    if(!data){
-      console.error("Supabase no devolvió ningún turno actualizado. ID:", id);
-      toast("No se modificó el turno. Puede ser un problema de permisos.");
-      return;
-    }
-    toast("Turno actualizado correctamente.");
-    await loadAdminData();
-  } catch (err) {
-    console.error("Error inesperado al actualizar turno:", err);
-    toast("Error inesperado: " + (err.message || "revisá la consola"));
-  }
+function isCut(a){
+  return ["corte","corte + barba"].includes(appointmentService(a).toLowerCase());
 }
-
-// Los botones se gestionan desde el documento para que sigan respondiendo
-// aunque la lista de turnos se vuelva a dibujar.
-document.addEventListener("click", function(event) {
-  const button = event.target.closest("button[data-turn-id][data-turn-status]");
-  if (!button) return;
-  event.preventDefault();
-  event.stopPropagation();
-  changeAppointmentStatus(button.dataset.turnId, button.dataset.turnStatus);
-});
-
-function renderClients(){
-  const el = $("#clientList");
-  const grouped = {};
-  adminAppointments.filter(a=>a.status==="completed").forEach(a=>{
-    const key = String(a.phone || "").replace(/\D/g,"");
-    if(!key) return;
-    if(!grouped[key]) grouped[key] = {name:a.client_name,phone:a.phone,cuts:0};
-    grouped[key].cuts++;
+function phoneKey(phone){
+  const digits=String(phone||"").replace(/\D/g,"");
+  return digits.length>=10?digits.slice(-10):digits;
+}
+function isFreeCut(a){return String(a.notes||"").includes(FREE_CUT_MARK)}
+function loyaltyFor(phone,excludeId=null){
+  const key=phoneKey(phone);
+  let paid=0, redeemed=0;
+  if(key) adminAppointments.forEach(a=>{
+    if(String(a.id)===String(excludeId) || phoneKey(a.phone)!==key ||
+       !["confirmed","completed"].includes(a.status) || !isCut(a)) return;
+    if(isFreeCut(a)) redeemed++; else paid++;
   });
-  const arr = Object.values(grouped);
-  el.innerHTML = arr.length ? arr.map(c=>{
-    const progress = c.cuts % 3;
-    const free = Math.floor(c.cuts / 3);
-    const info = free > 0
-      ? `Tiene ${free} corte(s) gratis disponible(s)`
-      : `${progress}/3 cortes para el próximo beneficio`;
-    return `<div class="booking-row" style="padding:12px 0;border-bottom:1px solid var(--line)">
-      <div><b>${esc(c.name)}</b><div class="muted">${esc(c.phone)}</div></div>
-      <div><b>${esc(info)}</b><div class="muted">${c.cuts} cortes realizados</div></div>
+  const available=Math.max(0,Math.floor(paid/3)-redeemed);
+  return {paid,redeemed,available,progress:paid%3};
+}
+function loyaltyLabel(l){
+  if(l.available) return l.available+" beneficio(s) gratis disponible(s)";
+  return l.progress+"/3 cortes aceptados para el próximo beneficio";
+}
+function renderBookings(){
+  const el=$("#bookingList");
+  const cutoff=new Date();cutoff.setDate(cutoff.getDate()-30);
+  const cutoffDate=dateVal(cutoff);
+  const rows=adminAppointments.filter(a=>!(a.status==="cancelled" && String(a.appointment_date||"").slice(0,10)<cutoffDate));
+  el.innerHTML=rows.length?rows.map(b=>{
+    const id=esc(String(b.id)), service=appointmentService(b)||"Servicio no especificado";
+    const l=loyaltyFor(b.phone), eligible=loyaltyFor(b.phone,b.id).available>0;
+    const free=isFreeCut(b) && ["confirmed","completed"].includes(b.status);
+    const freeButton=isCut(b) && eligible && !free && ["pending","confirmed"].includes(b.status)
+      ? `<button type="button" data-turn-id="${id}" data-turn-status="confirmed" data-turn-free="true">Confirmar gratis</button>` : "";
+    const buttons=["cancelled","completed"].includes(b.status)
+      ? `<button type="button" class="secondary" data-turn-id="${id}" data-turn-status="confirmed">Reabrir</button>`
+      : `<button type="button" data-turn-id="${id}" data-turn-status="confirmed">Confirmar</button>
+      ${freeButton}<button type="button" class="secondary" data-turn-id="${id}" data-turn-status="completed">Asistió</button>
+      <button type="button" class="danger" data-turn-id="${id}" data-turn-status="cancelled">Cancelar</button>`;
+    return `<div class="card booking-row"><div><b>${esc(b.client_name)}</b> · ${esc(service)}
+      <div class="muted">${esc(String(b.appointment_date||"").slice(0,10))} · ${esc(String(b.appointment_time||"").slice(0,5))} · ${esc(b.phone)}</div>
+      <span class="tag ok">${esc(statusLabel(b.status))}</span> ${free?'<span class="tag ok">Corte gratis</span>':""}
+      <div class="note">Fidelidad · ${esc(loyaltyLabel(l))}</div></div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap">${buttons}</div></div>`;
+  }).join(""):'<div class="empty">Todavía no hay reservas.</div>';
+}
+async function changeAppointmentStatus(id,status,redeem=false){
+  try{
+    const current=adminAppointments.find(a=>String(a.id)===String(id));
+    if(!current) return toast("Recargá los turnos e intentá otra vez.");
+    if(redeem && (!isCut(current) || !loyaltyFor(current.phone,id).available))
+      return toast("Este cliente no tiene un corte gratis disponible.");
+    let notes=String(current.notes||"");
+    if(redeem) notes=notes.replace(FREE_CUT_MARK,"").trim()+" "+FREE_CUT_MARK;
+    else if(status==="confirmed" && ["cancelled","pending","completed"].includes(current.status))
+      notes=notes.replace(FREE_CUT_MARK,"").trim();
+    toast("Actualizando turno...");
+    const {data,error}=await supabaseClient.from("appointments")
+      .update({status,notes}).eq("id",id).select("id,status").maybeSingle();
+    if(error || !data) return toast("No se pudo guardar el turno. Intentá otra vez.");
+    toast(redeem?"Turno confirmado con beneficio gratis.":"Turno actualizado.");
+    await loadAdminData();
+  }catch(error){toast("No se pudo actualizar el turno. Intentá otra vez.");}
+}
+document.addEventListener("click",function(event){
+  const button=event.target.closest("button[data-turn-id][data-turn-status]");
+  if(!button) return;
+  event.preventDefault();event.stopPropagation();
+  changeAppointmentStatus(button.dataset.turnId,button.dataset.turnStatus,button.dataset.turnFree==="true");
+});
+function renderClients(){
+  const el=$("#clientList"), grouped=new Map();
+  adminAppointments.filter(a=>["confirmed","completed"].includes(a.status) && isCut(a)).forEach(a=>{
+    const key=phoneKey(a.phone);
+    if(key && !grouped.has(key)) grouped.set(key,a);
+  });
+  el.innerHTML=grouped.size?[...grouped.values()].map(a=>{
+    const l=loyaltyFor(a.phone);
+    const dots=[0,1,2].map(i=>`<span class="dot ${l.available || i<l.progress?"active":""}">${i+1}</span>`).join("");
+    return `<div style="padding:14px 0;border-bottom:1px solid var(--line)">
+      <b>${esc(a.client_name)}</b><div class="muted">${esc(a.phone)}</div>
+      <div class="dots" style="margin-top:8px">${dots}<span class="dot ${l.available?"active":""}">★</span></div>
+      <div class="note">${esc(loyaltyLabel(l))} · ${l.paid} cortes pagos aceptados · ${l.redeemed} beneficios usados</div>
     </div>`;
-  }).join("") : '<div class="empty">Todavía no hay cortes completados registrados.</div>';
+  }).join(""):'<div class="empty">Todavía no hay cortes aceptados.</div>';
 }
 function addMedia(){
   let files=[...$("#mediaFile").files];
