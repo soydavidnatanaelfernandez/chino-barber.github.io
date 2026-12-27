@@ -111,9 +111,15 @@ button:disabled{opacity:.55;cursor:wait}
   </div>
 </div>
 </div><div class="card"><div class="eyebrow">ANTES DE VENIR</div><h3>Tu próximo corte empieza acá.</h3><p class="muted">Elegí un horario disponible. Si necesitás cambiar tu turno, contactá directamente a Chino.</p><div style="border-top:1px solid var(--line);padding-top:18px;margin-top:20px"><p>✦ Atención personalizada</p><p>✦ Un solo barbero, tu estilo de siempre</p><p>✦ Beneficio para clientes frecuentes</p></div><a class="btn secondary" href="https://www.instagram.com/chino_dsb_/" target="_blank" rel="noopener">VER INSTAGRAM ↗</a></div></div></div></section>
-<section id="admin" class="admin"><div class="wrap"><div class="section-head"><div><div class="eyebrow">GESTIÓN DE LA BARBERÍA</div><h2>Panel de Chino</h2></div><button class="secondary" onclick="logout()">Cerrar panel</button></div><div class="adminbar"><button onclick="showAdminTab('turnosAdmin')">Turnos</button><button class="secondary" onclick="showAdminTab('mediaAdmin')">Galería</button><button class="secondary" onclick="showAdminTab('clientsAdmin')">Clientes y fidelidad</button></div><div id="turnosAdmin"><div id="bookingList" class="admin-list"></div></div><div id="mediaAdmin" class="hidden"><div class="card"><h3>Agregar fotos o videos</h3><div class="field"><input type="file" id="mediaFile" accept="image/*,video/*" multiple></div><button onclick="addMedia()">Agregar a la galería</button><p class="note">Podés borrar, ordenar y elegir una foto principal desde la lista de abajo. Por ahora, los archivos quedan guardados solo en este navegador; todavía no se sincronizan con los celulares de los clientes.</p><div id="mediaManager" class="media-admin-list"></div></div></div><div id="clientsAdmin" class="hidden"><div class="card"><h3>Clientes y cortes realizados</h3><div id="clientList" class="admin-list"></div></div></div></div></section>
+<section id="admin" class="admin"><div class="wrap"><div class="section-head"><div><div class="eyebrow">GESTIÓN DE LA BARBERÍA</div><h2>Panel de Chino</h2></div><button class="secondary" onclick="logout()">Cerrar panel</button></div><div class="adminbar"><button onclick="showAdminTab('turnosAdmin')">Turnos</button><button class="secondary" onclick="showAdminTab('pricesAdmin')">Precios</button><button class="secondary" onclick="showAdminTab('mediaAdmin')">Galería</button><button class="secondary" onclick="showAdminTab('clientsAdmin')">Clientes y fidelidad</button></div><div id="turnosAdmin"><div id="bookingList" class="admin-list"></div></div><div id="pricesAdmin" class="hidden"><div class="card">
+<h3>Precios de servicios</h3>
+<p class="muted">Ingresá los precios en pesos argentinos. Al guardar se actualizarán en la página pública.</p>
+<form id="pricesForm"><div id="priceFields"></div><button id="savePrices" type="submit" disabled>Guardar precios</button></form>
+<p id="pricesStatus" class="note" role="status"></p>
+<p class="note">Si la conexión falla, <a href="./precios.html" style="color:var(--accent)">editá y publicá los precios desde GitHub</a>.</p>
+</div></div><div id="mediaAdmin" class="hidden"><div class="card"><h3>Agregar fotos o videos</h3><div class="field"><input type="file" id="mediaFile" accept="image/*,video/*" multiple></div><button onclick="addMedia()">Agregar a la galería</button><p class="note">Podés borrar, ordenar y elegir una foto principal desde la lista de abajo. Por ahora, los archivos quedan guardados solo en este navegador; todavía no se sincronizan con los celulares de los clientes.</p><div id="mediaManager" class="media-admin-list"></div></div></div><div id="clientsAdmin" class="hidden"><div class="card"><h3>Clientes y cortes realizados</h3><div id="clientList" class="admin-list"></div></div></div></div></section>
 </main>
-<footer class="wrap footer"><span>© CHINO BARBER · Todos los derechos reservados.</span><span>Hecho para que tu próximo corte esté a un turno de distancia.</span><button class="secondary" style="padding:8px 12px" onclick="login()">Acceso barbero</button></footer>
+<footer class="wrap footer"><span>© CHINO BARBER · Todos los derechos reservados.</span><span>Hecho para que tu próximo corte esté a un turno de distancia.</span><div><a href="./precios.html" style="color:var(--accent)">Editar precios</a> &nbsp; <button class="secondary" style="padding:8px 12px" onclick="login()">Acceso barbero</button></div></footer>
 <div id="toast" class="toast hidden"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -127,7 +133,69 @@ let clients=JSON.parse(localStorage.getItem("cb_clients")||"{}");
 const $=s=>document.querySelector(s);
 function save(){localStorage.setItem("cb_media",JSON.stringify(media));localStorage.setItem("cb_clients",JSON.stringify(clients))}
 function toast(t){let e=$("#toast");e.textContent=t;e.classList.remove("hidden");setTimeout(()=>e.classList.add("hidden"),3200)}
-function renderServices(){$("#services").innerHTML=services.map(s=>`<div class="card service-card"><div class="eyebrow">CHINO BARBER</div><h3>${s.name}</h3><div class="muted">${s.desc}</div><div class="service-price">${s.price}</div></div>`).join("");$("#serviceSelect").innerHTML=services.map(s=>`<option value="${s.name}">${s.name}</option>`).join("")}
+const money = new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:2});
+let priceRows = [];
+function renderServices(){
+  $("#services").innerHTML=services.map(s=>`<div class="card service-card"><div class="eyebrow">CHINO BARBER</div><h3>${s.name}</h3><div class="muted">${s.desc}</div><div class="service-price">${s.price}</div></div>`).join("");
+  $("#serviceSelect").innerHTML=services.map(s=>`<option value="${s.name}">${s.name}</option>`).join("");
+}
+async function refreshPrices(){
+  try {
+    const response=await fetch("./precios.json",{cache:"no-store"});
+    if(response.ok){
+      const values=await response.json();
+      services.forEach(s=>{
+        if(values[s.name]!=null && Number.isFinite(Number(values[s.name])))
+          s.price=money.format(Number(values[s.name]));
+      });
+      renderServices();
+    }
+  } catch(error) {}
+  try {
+    const {data,error}=await supabaseClient.from("services").select("id,name,price,active");
+    if(error || !data) return;
+    services.forEach(s=>{
+      const row=data.find(r=>String(r.name).trim().toLowerCase()===s.name.toLowerCase() && r.active!==false);
+      if(row && row.price!=null && Number.isFinite(Number(row.price))) s.price=money.format(Number(row.price));
+    });
+    renderServices();
+  } catch(error) { /* Se conserva el precio de referencia si no hay conexión. */ }
+}
+async function loadPriceEditor(){
+  const status=$("#pricesStatus"), fields=$("#priceFields"), save=$("#savePrices");
+  save.disabled=true; fields.innerHTML=""; status.textContent="Cargando precios...";
+  try {
+    const {data,error}=await supabaseClient.from("services").select("id,name,price,active");
+    if(error) throw error;
+    priceRows=services.map(s=>({name:s.name,row:(data||[]).find(r=>String(r.name).trim().toLowerCase()===s.name.toLowerCase())}));
+    fields.innerHTML=priceRows.map((p,i)=>`<div class="field"><label for="price-${i}">${p.name} · ARS</label><input id="price-${i}" type="number" min="0" step="0.01" placeholder="Sin definir" value="${p.row?.price==null?"":Number(p.row.price)}"></div>`).join("");
+    save.disabled=false; status.textContent="";
+  } catch(error) {status.textContent="No se pudieron cargar los precios. Intentá abrir la pestaña otra vez.";}
+}
+$("#pricesForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const save=$("#savePrices"), status=$("#pricesStatus");
+  const values=priceRows.map((p,i)=>({p,value:$("#price-"+i).value}));
+  if(values.some(v=>v.value!=="" && (!Number.isFinite(Number(v.value)) || Number(v.value)<0))) return;
+  save.disabled=true; status.textContent="Guardando...";
+  try {
+    for(const {p,value} of values){
+      if(value==="" && !p.row) continue;
+      const price=value===""?null:Number(value);
+      const result=p.row
+        ? await supabaseClient.from("services").update({price,active:true}).eq("id",p.row.id).select("id").single()
+        : await supabaseClient.from("services").insert({name:p.name,price,active:true}).select("id").single();
+      if(result.error) throw result.error;
+      if(!result.data) throw new Error("No se guardó el servicio");
+    }
+    await refreshPrices();
+    await loadPriceEditor();
+    status.textContent="Precios guardados.";
+  } catch(error) {
+    status.textContent="No se pudieron guardar todos los precios. Volvé a cargar antes de reintentar.";
+    save.disabled=false;
+  }
+});
 function renderGallery(){
   const hero = document.querySelector(".hero-art");
   const featured = media.find(m=>m.featured && m.type.startsWith("image"));
@@ -257,7 +325,8 @@ async function logout(){
 }
 
 function showAdminTab(id){
-  ["turnosAdmin","mediaAdmin","clientsAdmin"].forEach(x=>$("#"+x).classList.toggle("hidden",x!==id));
+  if(id==="pricesAdmin") loadPriceEditor();
+  ["turnosAdmin","pricesAdmin","mediaAdmin","clientsAdmin"].forEach(x=>$("#"+x).classList.toggle("hidden",x!==id));
 }
 
 async function loadAdminData(){
@@ -428,6 +497,6 @@ $("#copyMessage").addEventListener("click",async()=>{
   try {await navigator.clipboard.writeText(field.value);toast("Mensaje copiado. Pegalo en Instagram.");}
   catch(error){field.focus();field.select();toast("Copiá el texto seleccionado.");}
 });
-renderServices();renderGallery();renderTimes();
+renderServices();refreshPrices();renderGallery();renderTimes();
 </script>
 </body></html>

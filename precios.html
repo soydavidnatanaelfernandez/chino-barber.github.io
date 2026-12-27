@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Editar precios | Chino Barber</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101014;color:#f7f3fc;font:16px system-ui,sans-serif}main{width:min(560px,92%);margin:45px auto;background:#19191f;border:1px solid #34333f;border-radius:18px;padding:26px}h1{margin:12px 0;font-size:36px}p,li{color:#b2adbd;line-height:1.55}label{display:block;font-weight:700;margin:18px 0 7px}input,textarea{width:100%;padding:12px;background:#101014;color:#fff;border:1px solid #494351;border-radius:8px;font:inherit}button,.btn{display:inline-block;border:0;border-radius:9px;padding:12px 16px;background:#c9a7ff;color:#101014;font:700 15px system-ui;cursor:pointer;text-decoration:none;margin:8px 5px 0 0}.muted{background:#292530;color:#f7f3fc}a{color:#c9a7ff}.small{font-size:13px}textarea{margin-top:12px}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #c9a7ff;outline-offset:3px}
+</style>
+</head>
+<body><main>
+<a href="./">← Volver a Chino Barber</a>
+<p class="small">CHINO BARBER · GESTIÓN</p>
+<h1>Editar precios</h1>
+<p>Ingresá los precios en pesos argentinos. Dejá vacío lo que todavía no tenga precio.</p>
+<form id="editor">
+<div id="fields"></div>
+<button type="submit">Preparar cambios</button>
+</form>
+<section id="publish" hidden>
+<h2>Publicar cambios</h2>
+<p>Copiá el contenido, abrí el editor de GitHub, reemplazá su contenido y guardá con «Commit changes». Necesitás acceso al repositorio.</p>
+<textarea id="output" rows="7" readonly aria-label="Contenido de precios"></textarea>
+<button id="copy" type="button">Copiar contenido</button>
+<a class="btn muted" href="https://github.com/soydavidnatanaelfernandez/chino-barber.github.io/edit/main/precios.json" target="_blank" rel="noopener">Abrir editor de GitHub ↗</a>
+<p id="status" role="status" class="small"></p>
+</section>
+<p id="loadStatus" role="status" class="small"></p>
+</main>
+<script>
+const names=["Corte","Corte + barba","Diseño"];
+const fields=document.querySelector("#fields");
+fields.innerHTML=names.map((n,i)=>`<label for="p${i}">${n} · ARS</label><input id="p${i}" type="number" min="0" step="0.01" placeholder="Sin definir">`).join("");
+fetch("./precios.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>{
+  names.forEach((n,i)=>{if(data[n]!=null)document.querySelector("#p"+i).value=data[n]});
+}).catch(()=>document.querySelector("#loadStatus").textContent="No se pudieron cargar los precios actuales.");
+document.querySelector("#editor").addEventListener("submit",e=>{
+  e.preventDefault();
+  const data=Object.fromEntries(names.map((n,i)=>{const v=document.querySelector("#p"+i).value;return [n,v===""?null:Number(v)]}));
+  document.querySelector("#output").value=JSON.stringify(data,null,2);
+  document.querySelector("#publish").hidden=false;
+});
+document.querySelector("#copy").addEventListener("click",async()=>{
+  const out=document.querySelector("#output");
+  try{await navigator.clipboard.writeText(out.value);document.querySelector("#status").textContent="Copiado. Pegalo en GitHub y guardá los cambios."}
+  catch(e){out.focus();out.select();document.querySelector("#status").textContent="Copiá el texto seleccionado."}
+});
+</script>
+</body></html>
